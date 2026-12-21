@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aurore</string>
+    <string name="channel_alert">Alerte en cours</string>
+    <string name="channel_alert_desc">Notification discrète pendant un réveil ou un minuteur (exigée par Android).</string>
+    <string name="channel_glow">Montre injoignable</string>
+    <string name="channel_glow_desc">Allume l\'écran quand la montre ne répond pas.</string>
+</resources>

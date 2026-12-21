@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Soleil qui se lève -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M37,63 A17,17 0 0,1 71,63 Z" />
+    <!-- Rayons -->
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3" android:strokeLineCap="round"
+        android:pathData="M54,39 L54,33 M39.5,45 L35.5,41 M68.5,45 L72.5,41 M31,56 L25.5,56 M77,56 L82.5,56" />
+    <!-- Horizon -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M29,65.5h50a1.5,1.5 0,0 1,0 3h-50a1.5,1.5 0,0 1,0 -3z" />
+    <path android:fillColor="#99FFFFFF" android:pathData="M41,72.5h26a1.25,1.25 0,0 1,0 2.5h-26a1.25,1.25 0,0 1,0 -2.5z" />
+</vector>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Build debug uniquement : déclencher un réveil depuis adb pour les tests.
+     adb shell am broadcast -n com.ivantorbey.aurore/.alarm.AlarmReceiver -a com.ivantorbey.aurore.TEST -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <receiver
+            android:name=".alarm.AlarmReceiver"
+            android:exported="true"
+            tools:replace="android:exported" />
+    </application>
+</manifest>

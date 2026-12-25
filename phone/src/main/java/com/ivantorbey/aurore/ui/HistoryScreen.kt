@@ -55,7 +55,7 @@ fun HistoryScreen(entries: List<HistoryEntry>, onBack: () -> Unit) {
                 Text(e.prompt, style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "${if (e.kind == "ALARM") "Réveil" else "Minuteur"} · parcours ${if (e.path == "WALK") "Marche" else "Questions"} · ${formatDuration(e.durationSec)}",
+                    "${if (e.kind == "ALARM") "Réveil" else "Minuteur"} · ${pathLabel(e.path)} · ${formatDuration(e.durationSec)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -93,3 +93,10 @@ private fun answerColor(name: String) = when (name) {
 }
 
 private fun formatDuration(sec: Long) = if (sec < 60) "$sec s pour s'arrêter" else "${sec / 60} min ${sec % 60} s pour s'arrêter"
+
+/** Anciennes entrées : WALK / QUESTIONS ; nouvelles : la liste des étapes. */
+private fun pathLabel(path: String) = when (path) {
+    "WALK" -> "parcours Marche"
+    "QUESTIONS" -> "parcours Questions"
+    else -> path
+}

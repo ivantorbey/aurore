@@ -64,6 +64,7 @@ import com.ivantorbey.aurore.alert.AlertPhase
 import com.ivantorbey.aurore.alert.AlertUi
 import com.ivantorbey.aurore.challenge.ChallengeEngine
 import com.ivantorbey.aurore.challenge.ChallengeStep
+import com.ivantorbey.aurore.challenge.Level
 import com.ivantorbey.aurore.challenge.StepCounter
 import com.ivantorbey.aurore.data.AlertKind
 import com.ivantorbey.aurore.data.Reflection
@@ -90,7 +91,7 @@ fun ChallengeScreen(alert: AlertUi, vm: ChallengeViewModel) {
             PhaseBadge(alert.phase)
         }
         RotatingPhrase(minLines = 3)
-        ProgressDots(state.step)
+        if (vm.stageCount > 1) ProgressDots(vm.stageIndex, vm.stageCount)
 
         AnimatedContent(
             targetState = state.step,
@@ -126,15 +127,9 @@ private fun PhaseBadge(phase: AlertPhase) {
 }
 
 @Composable
-private fun ProgressDots(step: ChallengeStep) {
-    val index = when (step) {
-        is ChallengeStep.Walk -> 0
-        is ChallengeStep.Ask -> if (step.total == 1) 1 else step.number - 1
-        is ChallengeStep.Reflect -> 2
-        is ChallengeStep.Done -> 3
-    }
+private fun ProgressDots(index: Int, count: Int) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        repeat(3) { i ->
+        repeat(count) { i ->
             val active = i <= index
             val width by animateFloatAsState(if (i == index) 28f else 10f, spring(Spring.DampingRatioMediumBouncy), label = "dot")
             Box(
@@ -193,7 +188,7 @@ private fun WalkStep(steps: Int, vm: ChallengeViewModel) {
                     Text("Autoriser le comptage")
                 }
             } else {
-                Button(onClick = vm::switchToQuestions) { Text("Passer aux questions") }
+                Button(onClick = vm::skipWalk) { Text("Passer à une question") }
             }
         }
         if (vm.simulatedSteps) {
@@ -206,9 +201,9 @@ private fun WalkStep(steps: Int, vm: ChallengeViewModel) {
         AlertDialog(
             onDismissRequest = { showSwitch = false },
             title = { Text("Tu bloques ?") },
-            text = { Text("Veux-tu plutôt passer à la phase questions ?") },
+            text = { Text("Veux-tu plutôt passer à une question ?") },
             confirmButton = {
-                TextButton(onClick = { showSwitch = false; vm.switchToQuestions() }) { Text("Oui, les questions") }
+                TextButton(onClick = { showSwitch = false; vm.skipWalk() }) { Text("Oui, une question") }
             },
             dismissButton = { TextButton(onClick = { showSwitch = false }) { Text("Je continue") } },
         )
@@ -248,11 +243,8 @@ private fun AskStep(step: ChallengeStep.Ask, wrongCount: Int, lastWrong: Boolean
             }
         }
     }
-    val title = when {
-        step.total == 1 -> "Une question"
-        step.number == 1 -> "Question 1 · en douceur"
-        else -> "Question 2 · on monte d'un cran"
-    }
+    val mood = if (step.level == Level.EASY) "en douceur" else "on monte d'un cran"
+    val title = if (step.total == 1) "Une question · $mood" else "Question ${step.number} · $mood"
     AuroreCard(Modifier.offset { IntOffset(shake.value.roundToInt(), 0) }) {
         Eyebrow(title, color = MaterialTheme.colorScheme.secondary)
         Spacer(Modifier.height(12.dp))

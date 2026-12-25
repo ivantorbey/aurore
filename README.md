@@ -16,12 +16,14 @@ Réveil et minuteur pour **Pixel 8 + Pixel Watch 3**. La montre vibre de plus en
 | Défi réussi | Arrêt (STOP renvoyé jusqu'à accusé de réception) | Arrêt |
 | Téléphone planté | S'arrête seule au bout de 15 min | — |
 
-**Défis**, tirés au hasard :
+**Défi** : dans Réglages → « Pour arrêter l'alerte », on coche les étapes voulues (au moins une). Elles s'enchaînent toujours dans cet ordre, pour le réveil comme pour le minuteur :
 
-- **Marche** : 30 pas, puis une question, puis une question réflexive. Le bouton « Je bloque » permet de passer au parcours Questions.
-- **Questions** : une question facile, puis une question exigeante, puis une question réflexive.
+1. **Marche** : 30 pas, téléphone en main. « Je bloque » (ou l'absence de podomètre) remplace la marche par une question facile.
+2. **Question facile**.
+3. **Question moins facile**.
+4. **Question perso** (développement perso) : Oui / Plutôt oui / Non, réponse enregistrée dans l'historique.
 
-En cas de mauvaise réponse, une nouvelle question du même niveau s'affiche. La réponse réflexive (Oui / Plutôt oui / Non) est enregistrée dans l'historique.
+Par défaut : marche, question facile, question perso. En cas de mauvaise réponse, une nouvelle question du même niveau s'affiche.
 
 Le défi ne s'affiche jamais par-dessus l'écran verrouillé : il faut déverrouiller le téléphone.
 

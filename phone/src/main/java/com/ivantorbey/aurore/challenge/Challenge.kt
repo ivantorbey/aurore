@@ -5,7 +5,22 @@ import kotlin.random.Random
 
 enum class Level { EASY, HARD }
 
-enum class ChallengePath(val label: String) { WALK("Marche"), QUESTIONS("Questions") }
+/** Une étape possible du défi, dans l'ordre où elles s'enchaînent. */
+enum class Stage(val label: String) {
+    WALK("Marche"),
+    EASY("Question facile"),
+    HARD("Question moins facile"),
+    REFLECT("Question perso"),
+}
+
+/** Étapes choisies dans les réglages ; s'il n'y en a aucune, on garde la question facile. */
+data class ChallengeConfig(val stages: Set<Stage>) {
+    val ordered: List<Stage> = Stage.entries.filter { it in stages }.ifEmpty { listOf(Stage.EASY) }
+
+    companion object {
+        val DEFAULT = ChallengeConfig(setOf(Stage.WALK, Stage.EASY, Stage.REFLECT))
+    }
+}
 
 /** Question à choix multiples ; [answer] est l'index de la bonne réponse dans [choices]. */
 data class Question(
@@ -24,15 +39,16 @@ sealed interface ChallengeStep {
     data class Walk(val target: Int) : ChallengeStep
     data class Ask(val question: Question, val level: Level, val number: Int, val total: Int) : ChallengeStep
     data class Reflect(val prompt: String) : ChallengeStep
-    data class Done(val reflection: Reflection) : ChallengeStep
+
+    /** [reflection] est null si la question perso n'était pas au programme. */
+    data class Done(val reflection: Reflection?) : ChallengeStep
 }
 
 /**
- * Déroulé d'un défi, sans dépendance Android (testable) :
- * - Marche : 30 pas → 1 question → question réflexive ;
- * - Questions : 1 facile → 1 exigeante → question réflexive.
- * Mauvaise réponse → nouvelle question du même niveau. Depuis la marche, on peut basculer sur
- * le parcours Questions (« Je bloque »).
+ * Déroulé d'un défi, sans dépendance Android (testable). Les étapes choisies s'enchaînent
+ * toujours dans l'ordre marche → question facile → question moins facile → question perso.
+ * Mauvaise réponse → nouvelle question du même niveau. Depuis la marche, « Je bloque » remplace
+ * la marche par une question facile (ou la saute si une question facile suit déjà).
  */
 class ChallengeEngine(
     private val source: QuestionSource,
@@ -40,7 +56,12 @@ class ChallengeEngine(
     private val random: Random = Random.Default,
     private val walkTarget: Int = WALK_TARGET,
 ) {
-    var path: ChallengePath = ChallengePath.QUESTIONS
+    /** Étapes du défi en cours (peut changer si on saute la marche). */
+    var stages: List<Stage> = emptyList()
+        private set
+
+    /** Position dans [stages] ; vaut stages.size quand le défi est terminé. */
+    var index: Int = 0
         private set
 
     var step: ChallengeStep = ChallengeStep.Walk(walkTarget)
@@ -50,59 +71,65 @@ class ChallengeEngine(
     var mistakes: Int = 0
         private set
 
-    /** Ordre des niveaux pour le parcours en cours. */
-    private var plan: List<Level> = emptyList()
-
-    fun start(forced: ChallengePath? = null): ChallengeStep {
-        path = forced ?: if (random.nextBoolean()) ChallengePath.WALK else ChallengePath.QUESTIONS
-        when (path) {
-            ChallengePath.WALK -> {
-                plan = listOf(if (random.nextBoolean()) Level.EASY else Level.HARD)
-                step = ChallengeStep.Walk(walkTarget)
-            }
-            ChallengePath.QUESTIONS -> {
-                plan = listOf(Level.EASY, Level.HARD)
-                step = ask(0, null)
-            }
-        }
+    fun start(config: ChallengeConfig = ChallengeConfig.DEFAULT): ChallengeStep {
+        stages = config.ordered
+        index = 0
+        step = enter(null)
         return step
     }
 
     fun walkCompleted(): ChallengeStep {
         check(step is ChallengeStep.Walk) { "Pas d'étape de marche en cours" }
-        step = ask(0, null)
-        return step
+        return advance()
     }
 
-    /** « Je bloque » pendant la marche : on repart sur le parcours Questions. */
-    fun switchToQuestions(): ChallengeStep {
-        check(step is ChallengeStep.Walk) { "On ne bascule que depuis la marche" }
-        return start(ChallengePath.QUESTIONS)
+    /** « Je bloque » ou pas de podomètre : la marche devient une question facile. */
+    fun skipWalk(): ChallengeStep {
+        check(step is ChallengeStep.Walk) { "On ne saute que la marche" }
+        val rest = stages.drop(1)
+        stages = if (Stage.EASY in rest) rest else listOf(Stage.EASY) + rest
+        index = 0
+        step = enter(null)
+        return step
     }
 
     /** Renvoie true si la réponse est juste. Sinon l'étape devient une nouvelle question du même niveau. */
     fun answer(choice: Int): Boolean {
         val current = step as? ChallengeStep.Ask ?: error("Pas de question en cours")
-        val index = current.number - 1
         return if (choice == current.question.answer) {
-            step = if (index + 1 < plan.size) ask(index + 1, null) else ChallengeStep.Reflect(reflectivePrompts.random(random))
+            advance()
             true
         } else {
             mistakes++
-            step = ask(index, current.question.text)
+            step = enter(current.question.text)
             false
         }
     }
 
     fun reflect(reflection: Reflection): ChallengeStep {
-        check(step is ChallengeStep.Reflect) { "Pas de question réflexive en cours" }
+        check(step is ChallengeStep.Reflect) { "Pas de question perso en cours" }
+        index = stages.size
         step = ChallengeStep.Done(reflection)
         return step
     }
 
-    private fun ask(index: Int, exclude: String?): ChallengeStep.Ask {
-        val level = plan[index]
-        return ChallengeStep.Ask(source.next(level, exclude), level, index + 1, plan.size)
+    private fun advance(): ChallengeStep {
+        index++
+        step = enter(null)
+        return step
+    }
+
+    private fun enter(exclude: String?): ChallengeStep {
+        val stage = stages.getOrNull(index) ?: return ChallengeStep.Done(null)
+        return when (stage) {
+            Stage.WALK -> ChallengeStep.Walk(walkTarget)
+            Stage.EASY, Stage.HARD -> {
+                val questions = stages.filter { it == Stage.EASY || it == Stage.HARD }
+                val level = if (stage == Stage.EASY) Level.EASY else Level.HARD
+                ChallengeStep.Ask(source.next(level, exclude), level, questions.indexOf(stage) + 1, questions.size)
+            }
+            Stage.REFLECT -> ChallengeStep.Reflect(reflectivePrompts.random(random))
+        }
     }
 
     companion object {

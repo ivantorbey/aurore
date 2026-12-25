@@ -2,10 +2,11 @@ package com.ivantorbey.aurore
 
 import com.ivantorbey.aurore.challenge.CalcGenerator
 import com.ivantorbey.aurore.challenge.ChallengeEngine
-import com.ivantorbey.aurore.challenge.ChallengePath
+import com.ivantorbey.aurore.challenge.ChallengeConfig
 import com.ivantorbey.aurore.challenge.ChallengeStep
 import com.ivantorbey.aurore.challenge.Level
 import com.ivantorbey.aurore.challenge.QuestionBank
+import com.ivantorbey.aurore.challenge.Stage
 import com.ivantorbey.aurore.challenge.parsePhrases
 import com.ivantorbey.aurore.challenge.parseQuestions
 import com.ivantorbey.aurore.challenge.parseStrings
@@ -39,33 +40,60 @@ class ChallengeEngineTest {
         (easy + hard).forEach { q -> assertEquals(q.q, 3, q.w.toSet().size); assertFalse(q.q, q.a in q.w) }
     }
 
+    private fun config(vararg stages: Stage) = ChallengeConfig(stages.toSet())
+
     @Test
-    fun questionsPath_easyThenHardThenReflect() {
+    fun allStages_runInFixedOrder() {
         val e = engine()
-        e.start(ChallengePath.QUESTIONS)
+        e.start(config(Stage.REFLECT, Stage.HARD, Stage.WALK, Stage.EASY))
+        assertEquals(listOf(Stage.WALK, Stage.EASY, Stage.HARD, Stage.REFLECT), e.stages)
+        assertEquals(ChallengeStep.Walk(30), e.step)
+        e.walkCompleted()
         assertEquals(Level.EASY, e.ask().level)
+        assertEquals(1 to 2, e.ask().number to e.ask().total)
         assertTrue(e.answer(e.ask().question.answer))
         assertEquals(Level.HARD, e.ask().level)
+        assertEquals(2 to 2, e.ask().number to e.ask().total)
         assertTrue(e.answer(e.ask().question.answer))
         assertTrue(e.step is ChallengeStep.Reflect)
         assertEquals(ChallengeStep.Done(Reflection.RATHER_YES), e.reflect(Reflection.RATHER_YES))
+        assertEquals(4, e.index)
     }
 
     @Test
-    fun walkPath_walkThenOneQuestionThenReflect() {
+    fun withoutReflect_endsRightAfterLastQuestion() {
         val e = engine()
-        e.start(ChallengePath.WALK)
-        assertEquals(ChallengeStep.Walk(30), e.step)
-        e.walkCompleted()
+        e.start(config(Stage.HARD))
+        assertEquals(Level.HARD, e.ask().level)
         assertEquals(1, e.ask().total)
         e.answer(e.ask().question.answer)
-        assertTrue(e.step is ChallengeStep.Reflect)
+        assertEquals(ChallengeStep.Done(null), e.step)
+    }
+
+    @Test
+    fun walkOnly_endsAfterWalk() {
+        val e = engine()
+        e.start(config(Stage.WALK))
+        assertEquals(ChallengeStep.Done(null), e.walkCompleted())
+    }
+
+    @Test
+    fun reflectOnly_startsWithReflect() {
+        val e = engine()
+        assertTrue(e.start(config(Stage.REFLECT)) is ChallengeStep.Reflect)
+    }
+
+    @Test
+    fun emptyConfigFallsBackToEasyQuestion() {
+        val e = engine()
+        e.start(config())
+        assertEquals(listOf(Stage.EASY), e.stages)
     }
 
     @Test
     fun wrongAnswerGivesNewQuestionOfSameLevel() {
         val e = engine(7)
-        e.start(ChallengePath.QUESTIONS)
+        e.start(config(Stage.EASY, Stage.HARD))
         repeat(20) {
             val before = e.ask()
             val wrong = (before.question.answer + 1) % before.question.choices.size
@@ -79,19 +107,20 @@ class ChallengeEngineTest {
     }
 
     @Test
-    fun stuckWalkerCanSwitchToQuestions() {
+    fun skipWalk_replacesWalkWithEasyQuestion() {
         val e = engine()
-        e.start(ChallengePath.WALK)
-        e.switchToQuestions()
-        assertEquals(ChallengePath.QUESTIONS, e.path)
+        e.start(config(Stage.WALK, Stage.HARD, Stage.REFLECT))
+        e.skipWalk()
+        assertEquals(listOf(Stage.EASY, Stage.HARD, Stage.REFLECT), e.stages)
         assertEquals(Level.EASY, e.ask().level)
-        assertEquals(2, e.ask().total)
     }
 
     @Test
-    fun randomStartUsesBothPaths() {
-        val paths = (1..40).map { engine(it).apply { start() }.path }.toSet()
-        assertEquals(ChallengePath.entries.toSet(), paths)
+    fun skipWalk_whenEasyAlreadyPlanned_justDropsWalk() {
+        val e = engine()
+        e.start(config(Stage.WALK, Stage.EASY))
+        e.skipWalk()
+        assertEquals(listOf(Stage.EASY), e.stages)
     }
 
     @Test

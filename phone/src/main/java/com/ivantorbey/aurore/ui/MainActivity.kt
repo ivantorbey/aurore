@@ -128,6 +128,7 @@ private fun AuroreRoot(resumeTick: Int) {
                         onTestAlarm = vm::testAlarmInOneMinute,
                         onTimerMinutes = vm::setTimerMinutes,
                         onFallback = vm::setFallback,
+                        onStage = vm::setStage,
                         onSimulatedSteps = vm::setSimulatedSteps,
                         onBack = { screen = Screen.HOME },
                     )

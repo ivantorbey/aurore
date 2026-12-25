@@ -30,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.ivantorbey.aurore.BuildConfig
+import com.ivantorbey.aurore.challenge.ChallengeEngine
+import com.ivantorbey.aurore.challenge.Stage
 import com.ivantorbey.aurore.data.FallbackMode
 import kotlin.math.roundToInt
 
@@ -43,6 +45,7 @@ fun SettingsScreen(
     onTestAlarm: () -> Unit,
     onTimerMinutes: (Int) -> Unit,
     onFallback: (FallbackMode) -> Unit,
+    onStage: (Stage, Boolean) -> Unit,
     onSimulatedSteps: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -69,6 +72,23 @@ fun SettingsScreen(
                 },
             ) {
                 FilledTonalButton(onClick = onTestWatch, enabled = watchTest != WatchTest.Running) { Text("Tester") }
+            }
+        }
+
+        AuroreCard {
+            Eyebrow("Pour arrêter l'alerte")
+            Text(
+                "Les étapes cochées s'enchaînent dans cet ordre, au réveil comme à la fin du minuteur.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(6.dp))
+            Stage.entries.forEach { stage ->
+                val checked = stage in settings.stages
+                val onlyOne = checked && settings.stages.size == 1
+                SettingRow(stage.label, stageDescription(stage)) {
+                    Switch(checked = checked, onCheckedChange = { onStage(stage, it) }, enabled = !onlyOne)
+                }
             }
         }
 
@@ -140,4 +160,11 @@ private fun FallbackOption(title: String, subtitle: String, selected: Boolean, o
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+private fun stageDescription(stage: Stage) = when (stage) {
+    Stage.WALK -> "${ChallengeEngine.WALK_TARGET} pas, téléphone en main."
+    Stage.EASY -> "Calcul ou culture générale, en douceur."
+    Stage.HARD -> "Une question qui demande d'être bien réveillé."
+    Stage.REFLECT -> "Une question de développement perso : Oui, Plutôt oui ou Non."
 }

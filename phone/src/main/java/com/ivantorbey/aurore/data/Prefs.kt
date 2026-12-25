@@ -2,6 +2,8 @@ package com.ivantorbey.aurore.data
 
 import android.content.Context
 import com.ivantorbey.aurore.alarm.DayAlarm
+import com.ivantorbey.aurore.challenge.ChallengeConfig
+import com.ivantorbey.aurore.challenge.Stage
 import java.time.DayOfWeek
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -62,6 +64,14 @@ class Prefs(context: Context) {
         get() = runCatching { FallbackMode.valueOf(sp.getString("fallback", null)!!) }
             .getOrDefault(FallbackMode.LIGHT_VIBRATE)
         set(v) { sp.edit().putString("fallback", v.name).apply(); bump() }
+
+    /** Étapes du défi (réveil et minuteur). */
+    var challengeConfig: ChallengeConfig
+        get() {
+            val names = sp.getStringSet("challenge_stages", null) ?: return ChallengeConfig.DEFAULT
+            return ChallengeConfig(names.mapNotNull { n -> Stage.entries.firstOrNull { it.name == n } }.toSet())
+        }
+        set(v) { sp.edit().putStringSet("challenge_stages", v.ordered.map { it.name }.toSet()).apply(); bump() }
 
     var simulatedSteps: Boolean
         get() = sp.getBoolean("debug_steps", false)

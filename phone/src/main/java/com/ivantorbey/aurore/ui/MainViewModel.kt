@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.ivantorbey.aurore.challenge.ChallengeConfig
+import com.ivantorbey.aurore.challenge.Stage
 
 data class SettingsUi(
     val schedule: List<DayAlarm>,
@@ -30,6 +32,7 @@ data class SettingsUi(
     val timerEndAt: Long,
     val fallbackMode: FallbackMode,
     val simulatedSteps: Boolean,
+    val stages: Set<Stage>,
     val onboarded: Boolean,
 )
 
@@ -65,6 +68,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         timerEndAt = prefs.timerEndAt.takeIf { it > System.currentTimeMillis() } ?: 0L,
         fallbackMode = prefs.fallbackMode,
         simulatedSteps = prefs.simulatedSteps,
+        stages = prefs.challengeConfig.ordered.toSet(),
         onboarded = prefs.onboarded,
     )
 
@@ -87,6 +91,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setFallback(mode: FallbackMode) {
         prefs.fallbackMode = mode
+    }
+
+    /** Coche ou décoche une étape du défi ; il en reste toujours au moins une. */
+    fun setStage(stage: Stage, on: Boolean) {
+        val current = prefs.challengeConfig.ordered.toSet()
+        val next = if (on) current + stage else current - stage
+        if (next.isNotEmpty()) prefs.challengeConfig = ChallengeConfig(next)
     }
 
     fun setSimulatedSteps(on: Boolean) {
